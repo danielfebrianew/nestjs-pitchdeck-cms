@@ -6,9 +6,16 @@ import {
   Param,
   Post,
   Put,
-  UseGuards,
+  UploadedFile,
+  UseInterceptors,
 } from '@nestjs/common';
-import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { FileInterceptor } from '@nestjs/platform-express';
+
+type UploadedImage = {
+  buffer: Buffer;
+  mimetype: string;
+  originalname: string;
+};
 import { CreateProductDto } from './dto/create-product.dto';
 import { ImageUploadUrlDto } from './dto/image-upload-url.dto';
 import { UpdateImageKeyDto } from './dto/update-image-key.dto';
@@ -29,25 +36,21 @@ export class ProductsController {
     return this.productsService.findOne(id);
   }
 
-  @UseGuards(JwtAuthGuard)
   @Post()
   create(@Body() dto: CreateProductDto) {
     return this.productsService.create(dto);
   }
 
-  @UseGuards(JwtAuthGuard)
   @Put(':id')
   update(@Param('id') id: string, @Body() dto: UpdateProductDto) {
     return this.productsService.update(id, dto);
   }
 
-  @UseGuards(JwtAuthGuard)
   @Delete(':id')
   remove(@Param('id') id: string) {
     return this.productsService.remove(id);
   }
 
-  @UseGuards(JwtAuthGuard)
   @Post(':id/image-upload-url')
   createImageUploadUrl(
     @Param('id') id: string,
@@ -56,9 +59,17 @@ export class ProductsController {
     return this.productsService.createImageUploadUrl(id, dto);
   }
 
-  @UseGuards(JwtAuthGuard)
   @Put(':id/image-key')
   updateImageKey(@Param('id') id: string, @Body() dto: UpdateImageKeyDto) {
     return this.productsService.updateImageKey(id, dto);
+  }
+
+  @Post(':id/image')
+  @UseInterceptors(FileInterceptor('file'))
+  uploadImage(
+    @Param('id') id: string,
+    @UploadedFile() file: UploadedImage,
+  ) {
+    return this.productsService.uploadImage(id, file);
   }
 }

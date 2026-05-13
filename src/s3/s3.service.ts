@@ -43,4 +43,23 @@ export class S3Service {
 
     return getSignedUrl(this.client, command, { expiresIn });
   }
+
+  async uploadBuffer(
+    key: string,
+    buffer: Buffer,
+    contentType: string,
+  ): Promise<void> {
+    if (!this.bucket || !this.region) {
+      throw new InternalServerErrorException('S3 is not configured');
+    }
+
+    await this.client.send(
+      new PutObjectCommand({
+        Bucket: this.bucket,
+        Key: key,
+        Body: buffer,
+        ContentType: contentType,
+      }),
+    );
+  }
 }

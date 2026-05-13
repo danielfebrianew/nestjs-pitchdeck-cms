@@ -99,6 +99,29 @@ export class ProductsService {
     };
   }
 
+  async uploadImage(
+    id: string,
+    file: { buffer: Buffer; mimetype: string; originalname: string },
+  ): Promise<ProductResponse> {
+    await this.ensureProductExists(id);
+
+    if (!file?.buffer) {
+      throw new BadRequestException('File is required');
+    }
+
+    const extension = this.extensionForContentType(file.mimetype);
+    const key = `products/${id}-${Date.now()}.${extension}`;
+
+    await this.s3Service.uploadBuffer(key, file.buffer, file.mimetype);
+
+    const product = await this.prisma.product.update({
+      where: { id },
+      data: { imageKey: key },
+    });
+
+    return this.toResponse(product);
+  }
+
   async updateImageKey(
     id: string,
     dto: UpdateImageKeyDto,
